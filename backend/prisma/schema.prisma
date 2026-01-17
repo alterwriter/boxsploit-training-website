@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String
+  name         String
+  emailVerified Boolean     @default(false)
+  role         UserRole     @default(USER)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  enrollments  Enrollment[]
+  verificationTokens VerificationToken[]
+}
+
+model Course {
+  id             String       @id @default(uuid())
+  title          String
+  slug           String       @unique
+  summary        String
+  description    String
+  category       String
+  level          String
+  isPremium      Boolean      @default(false)
+  price          Int?
+  delivery       DeliveryType
+  youtubeId      String?
+  practicalGuide String?
+  coverImage     String?
+  published      Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  modules        Module[]
+  enrollments    Enrollment[]
+}
+
+model Module {
+  id          String  @id @default(uuid())
+  title       String
+  content     String
+  order       Int
+  videoId     String?
+  courseId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  course      Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, order])
+}
+
+model Enrollment {
+  id        String            @id @default(uuid())
+  status    EnrollmentStatus  @default(ACTIVE)
+  createdAt DateTime          @default(now())
+  userId    String
+  courseId  String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+model VerificationToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum DeliveryType {
+  VIDEO
+  PRACTICAL
+  HYBRID
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
